@@ -17,14 +17,35 @@ double Movie::getAverageRating() const {
     return totalRating / ratingCount;
 }
 
+bool Movie::operator==(const Movie& other) const {
+    return id == other.id;
+}
+
+bool Movie::operator<(const Movie& other) const {
+    // 先按平均分比较，分数相同再按标题排序，保证排序结果稳定。
+    if (getAverageRating() != other.getAverageRating()) {
+        return getAverageRating() < other.getAverageRating();
+    }
+    return title < other.title;
+}
+
+std::ostream& operator<<(std::ostream& os, const Movie& movie) {
+    os << movie.id << ". " << movie.title
+       << " (" << movie.releaseYear << ") ["
+       << movie.genre << "] Rating: "
+       << movie.getAverageRating()
+       << " (" << movie.ratingCount << " reviews)";
+    return os;
+}
+
 void Movie::addRating(double r) {
-    if (r < 0.0 || r > 5.0) return;   
+    // M2 只接受 1.0 ~ 5.0 的评分。
+    if (r < 1.0 || r > 5.0) return;
     totalRating += r;
     ratingCount++;
 }
 
 void Movie::display() const {
-    std::cout << id << ". " << title << " (" << releaseYear << ") [" << genre << "] "
-              << "Rating: " << getAverageRating() << " (" << ratingCount << " reviews)" << std::endl;
+    std::cout << *this << std::endl;
 }
 

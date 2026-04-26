@@ -4,7 +4,7 @@
 Rating::Rating() : m_id(0), u_id(0), score(0.0) {}
 
 Rating::Rating(int movie_id, int user_id, double s) : m_id(movie_id), u_id(user_id) {
-    if (s < 0.0 || s > 5.0) {
+    if (s < 1.0 || s > 5.0) {
         std::cout << "Invalid score: " << s << ". Setting to 0.0" << std::endl;
         score = 0.0;
     } else {
