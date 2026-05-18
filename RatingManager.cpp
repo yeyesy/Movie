@@ -2,6 +2,8 @@
 
 #include <sstream>
 
+#include "SimilarityCalculator.h"
+
 bool RatingManager::loadFromFile(const std::string& filename) {
     std::ifstream file;
     if (!openInputFile(file, filename)) {
@@ -76,6 +78,76 @@ bool RatingManager::addRating(int movieId, int userId, double score,
     ratings.emplace_back(movieId, userId, score);
     movie->addRating(score);
     return true;
+}
+
+std::vector<Rating> RatingManager::findByUser(int userId) const {
+    std::vector<Rating> result;
+
+    // 遍历全部评分记录，只挑出属于该 userId 的那些记录。
+    for (const auto& rating : ratings) {
+        if (rating.getUId() == userId) {
+            result.push_back(rating);
+        }
+    }
+
+    return result;
+}
+
+std::vector<int> RatingManager::getAllUserIds() const {
+    std::vector<int> userIds;
+
+    // 从 ratings 中提取所有出现过的用户 ID。
+    // 这里用最直接的方式去重，当前数据规模小，足够清晰。
+    for (const auto& rating : ratings) {
+        bool exists = false;
+        for (int savedId : userIds) {
+            if (savedId == rating.getUId()) {
+                exists = true;
+                break;
+            }
+        }
+
+        if (!exists) {
+            userIds.push_back(rating.getUId());
+        }
+    }
+
+    return userIds;
+}
+
+int RatingManager::findMostSimilarUser(int targetUserId, double& bestSimilarity) const {
+    // 先取出目标用户自己的评分记录。
+    std::vector<Rating> targetRatings = findByUser(targetUserId);
+
+    // 如果目标用户根本没有评分，就无法做相似度比较。
+    if (targetRatings.empty()) {
+        bestSimilarity = -100.0;
+        return -1;
+    }
+
+    int bestUserId = -1;
+
+    // 初始值设得比“无法比较”的 -100 更小，方便第一次比较时直接更新。
+    bestSimilarity = -101.0;
+
+    // 遍历所有其他用户，逐个计算相似度，保留最大值。
+    for (int otherUserId : getAllUserIds()) {
+        if (otherUserId == targetUserId) {
+            // 自己和自己不比。
+            continue;
+        }
+
+        std::vector<Rating> otherRatings = findByUser(otherUserId);
+        double similarity = SimilarityCalculator::calculate(targetRatings, otherRatings);
+
+        // 经典“找最大值”模式。
+        if (similarity > bestSimilarity) {
+            bestSimilarity = similarity;
+            bestUserId = otherUserId;
+        }
+    }
+
+    return bestUserId;
 }
 
 void RatingManager::showAllRatings() const {

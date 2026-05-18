@@ -88,7 +88,8 @@ void Manager::showMenu() const {
     std::cout << "7. Add rating" << std::endl;
     std::cout << "8. Show ratings for a movie" << std::endl;
     std::cout << "9. Show all ratings" << std::endl;
-    std::cout << "10. Reload CSV files" << std::endl;
+    std::cout << "10. Find most similar user" << std::endl;
+    std::cout << "11. Reload CSV files" << std::endl;
     std::cout << "0. Save and exit" << std::endl;
     std::cout << "Select > ";
 }
@@ -203,6 +204,24 @@ void Manager::run() {
         } else if (choice == 9) {
             ratingManager.showAllRatings();
         } else if (choice == 10) {
+            // 第10周:
+            // 输入一个目标用户 ID，找出和他最相似的用户。
+            int targetUserId = 0;
+            std::cout << "Target User ID: ";
+            std::cin >> targetUserId;
+
+            double bestSimilarity = -101.0;
+            int bestUserId = ratingManager.findMostSimilarUser(targetUserId, bestSimilarity);
+
+            if (bestUserId == -1) {
+                std::cout << "Could not find a comparable user." << std::endl;
+            } else {
+                // 把“最相似用户”和对应分数一起输出，便于验证算法结果。
+                std::cout << "User " << targetUserId
+                          << " and most similar user: User " << bestUserId
+                          << " (similarity " << bestSimilarity << ")" << std::endl;
+            }
+        } else if (choice == 11) {
             loadAllData();
         } else {
             std::cout << "Invalid menu number." << std::endl;
