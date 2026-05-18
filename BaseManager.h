@@ -1,0 +1,32 @@
+#pragma once
+
+#include <fstream>
+#include <iostream>
+#include <string>
+
+class BaseManager {
+protected:
+    // 第7周: 让子类可以复用共通的文件打开逻辑。
+    bool openInputFile(std::ifstream& file, const std::string& filename) const {
+        file.open(filename);
+        if (!file.is_open()) {
+            std::cerr << "Failed to open file: " << filename << std::endl;
+            return false;
+        }
+        return true;
+    }
+
+    bool openOutputFile(std::ofstream& file, const std::string& filename) const {
+        file.open(filename);
+        if (!file.is_open()) {
+            std::cerr << "Failed to write file: " << filename << std::endl;
+            return false;
+        }
+        return true;
+    }
+
+public:
+    virtual ~BaseManager() = default;
+    virtual bool loadFromFile(const std::string& filename) = 0;
+    virtual bool saveToFile(const std::string& filename) const = 0;
+};
