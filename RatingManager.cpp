@@ -18,6 +18,8 @@ bool RatingManager::loadFromFile(const std::string& filename) {
             continue;
         }
 
+        // 第2周: 先把一整行当成 string，再逐个拆分字段。
+        // CSV 格式: movieId,userId,score
         std::stringstream ss(line);
         std::string token;
         int movieId = 0;
@@ -69,6 +71,8 @@ bool RatingManager::addRating(int movieId, int userId, double score,
         return false;
     }
 
+    // 评分记录和电影平均分必须一起更新，数据才会一致。
+    // 第4周: vector::emplace_back 直接在容器中构造对象。
     ratings.emplace_back(movieId, userId, score);
     movie->addRating(score);
     return true;

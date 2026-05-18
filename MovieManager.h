@@ -8,6 +8,7 @@
 
 class MovieManager : public BaseManager {
 private:
+    // 第7周: 电影数据只由 MovieManager 自己负责管理。
     std::vector<Movie> movies;
 
 public:

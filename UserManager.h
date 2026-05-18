@@ -8,6 +8,7 @@
 
 class UserManager : public BaseManager {
 private:
+    // 用户相关的增删查与文件 저장 都集中在这里。
     std::vector<User> users;
 
 public:

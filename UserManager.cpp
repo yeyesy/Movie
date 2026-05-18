@@ -18,6 +18,7 @@ bool UserManager::loadFromFile(const std::string& filename) {
             continue;
         }
 
+        // CSV 格式: id,name,email
         std::stringstream ss(line);
         std::string token;
         std::string name;
@@ -56,6 +57,7 @@ bool UserManager::addUser(const User& user) {
     if (findUserById(user.getUId()) != nullptr) {
         return false;
     }
+    // 第4周: 用户对象同样放进 vector，方便动态扩展。
     users.push_back(user);
     return true;
 }

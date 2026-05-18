@@ -26,6 +26,7 @@ protected:
     }
 
 public:
+    // 第7周: 通过虚函数统一“加载/保存”接口，让子类各自实现细节。
     virtual ~BaseManager() = default;
     virtual bool loadFromFile(const std::string& filename) = 0;
     virtual bool saveToFile(const std::string& filename) const = 0;

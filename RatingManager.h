@@ -10,6 +10,7 @@
 
 class RatingManager : public BaseManager {
 private:
+    // RatingManager 只负责评分记录本身，以及和 Movie/User 的联动。
     std::vector<Rating> ratings;
 
 public:
