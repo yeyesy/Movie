@@ -59,6 +59,10 @@ bool MovieManager::saveToFile(const std::string& filename) const {
     return true;
 }
 
+std::size_t MovieManager::size() const {
+    return movies.size();
+}
+
 bool MovieManager::addMovie(const Movie& movie) {
     // 第5周: 先检查再插入，避免重复数据进入 vector。
     if (findMovieById(movie.getId()) != nullptr) {

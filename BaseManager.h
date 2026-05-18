@@ -30,4 +30,6 @@ public:
     virtual ~BaseManager() = default;
     virtual bool loadFromFile(const std::string& filename) = 0;
     virtual bool saveToFile(const std::string& filename) const = 0;
+    // 第11周: 让所有 Manager 提供统一的 size() 接口。
+    virtual std::size_t size() const = 0;
 };

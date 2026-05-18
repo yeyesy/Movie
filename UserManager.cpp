@@ -53,6 +53,10 @@ bool UserManager::saveToFile(const std::string& filename) const {
     return true;
 }
 
+std::size_t UserManager::size() const {
+    return users.size();
+}
+
 bool UserManager::addUser(const User& user) {
     if (findUserById(user.getUId()) != nullptr) {
         return false;

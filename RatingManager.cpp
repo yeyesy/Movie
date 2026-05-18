@@ -57,6 +57,10 @@ bool RatingManager::saveToFile(const std::string& filename) const {
     return true;
 }
 
+std::size_t RatingManager::size() const {
+    return ratings.size();
+}
+
 bool RatingManager::addRating(int movieId, int userId, double score,
                               MovieManager& movieManager,
                               const UserManager& userManager) {

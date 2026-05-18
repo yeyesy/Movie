@@ -14,6 +14,7 @@ private:
 public:
     bool loadFromFile(const std::string& filename) override;
     bool saveToFile(const std::string& filename) const override;
+    std::size_t size() const override;
 
     bool addUser(const User& user);
     User* findUserById(int userId);

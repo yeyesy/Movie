@@ -17,6 +17,7 @@ private:
 public:
     bool loadFromFile(const std::string& filename) override;
     bool saveToFile(const std::string& filename) const override;
+    std::size_t size() const override;
 
     bool addRating(int movieId, int userId, double score,
                    MovieManager& movieManager,

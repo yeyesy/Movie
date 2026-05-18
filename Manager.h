@@ -4,6 +4,7 @@
 
 #include "MovieManager.h"
 #include "RatingManager.h"
+#include "Recommender.h"
 #include "UserManager.h"
 
 class Manager {
@@ -12,11 +13,13 @@ private:
     MovieManager movieManager;
     UserManager userManager;
     RatingManager ratingManager;
+    Recommender recommender;
 
     bool loadAllData();
     bool saveAllData() const;
 
 public:
+    Manager();
     void showMenu() const;
     void run();
 };

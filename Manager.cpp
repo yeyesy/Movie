@@ -11,6 +11,9 @@ const std::string kUsersFile = "data/users.csv";
 const std::string kRatingsFile = "data/ratings.csv";
 }
 
+Manager::Manager()
+    : recommender(movieManager, ratingManager) {}
+
 bool Manager::loadAllData() {
     // 第9周: 程序启动时先把三个 CSV 文件全部读入内存。
     bool moviesLoaded = movieManager.loadFromFile(kMoviesFile);
@@ -93,7 +96,8 @@ void Manager::showMenu() const {
     // 不只是找“谁最像我”，还要能显式比较任意两个人，
     // 这样更方便验证 similarity 公式和中间值。
     std::cout << "11. Compare two users similarity" << std::endl;
-    std::cout << "12. Reload CSV files" << std::endl;
+    std::cout << "12. Recommend movies for user" << std::endl;
+    std::cout << "13. Reload CSV files" << std::endl;
     std::cout << "0. Save and exit" << std::endl;
     std::cout << "Select > ";
 }
@@ -256,6 +260,28 @@ void Manager::run() {
                 std::cout << "Similarity: " << result.similarity << std::endl;
             }
         } else if (choice == 12) {
+            int targetUserId = 0;
+            int k = 3;
+            int n = 5;
+
+            std::cout << "Target User ID: ";
+            std::cin >> targetUserId;
+            std::cout << "How many similar users to use (K): ";
+            std::cin >> k;
+            std::cout << "How many movies to recommend (N): ";
+            std::cin >> n;
+
+            std::vector<Movie> recommendedMovies = recommender.recommend(targetUserId, k, n);
+
+            if (recommendedMovies.empty()) {
+                std::cout << "No recommendation result available." << std::endl;
+            } else {
+                std::cout << "\n--- Recommended Movies ---" << std::endl;
+                for (const auto& movie : recommendedMovies) {
+                    std::cout << movie << std::endl;
+                }
+            }
+        } else if (choice == 13) {
             loadAllData();
         } else {
             std::cout << "Invalid menu number." << std::endl;
