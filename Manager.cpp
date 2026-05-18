@@ -89,7 +89,11 @@ void Manager::showMenu() const {
     std::cout << "8. Show ratings for a movie" << std::endl;
     std::cout << "9. Show all ratings" << std::endl;
     std::cout << "10. Find most similar user" << std::endl;
-    std::cout << "11. Reload CSV files" << std::endl;
+    // 第10周 2차시:
+    // 不只是找“谁最像我”，还要能显式比较任意两个人，
+    // 这样更方便验证 similarity 公式和中间值。
+    std::cout << "11. Compare two users similarity" << std::endl;
+    std::cout << "12. Reload CSV files" << std::endl;
     std::cout << "0. Save and exit" << std::endl;
     std::cout << "Select > ";
 }
@@ -222,6 +226,36 @@ void Manager::run() {
                           << " (similarity " << bestSimilarity << ")" << std::endl;
             }
         } else if (choice == 11) {
+            // 第10周 2차시:
+            // 直接比较两个用户，打印出“共同电影数 / 评分差总和 / 最终相似度”。
+            //
+            // 这正好对应课件里调试时最关心的三个量:
+            // - commonCount
+            // - scoreDiffSum
+            // - similarity
+            //
+            // 如果最终结果不对，先看前两个值是否已经错了，
+            // 就能快速判断问题是在“匹配逻辑”还是“最终公式”。
+            int userId1 = 0;
+            int userId2 = 0;
+
+            std::cout << "First User ID: ";
+            std::cin >> userId1;
+            std::cout << "Second User ID: ";
+            std::cin >> userId2;
+
+            SimilarityResult result = ratingManager.compareUsers(userId1, userId2);
+            if (result.similarity == -100.0) {
+                // 返回 -100 代表没有共同评分电影，无法比较。
+                std::cout << "These users have no common rated movies." << std::endl;
+            } else {
+                // 这里故意把中间值也输出，
+                // 是为了让程序本身就具备“可解释、可验证”的特性。
+                std::cout << "Common movies: " << result.commonCount << std::endl;
+                std::cout << "Score difference sum: " << result.scoreDiffSum << std::endl;
+                std::cout << "Similarity: " << result.similarity << std::endl;
+            }
+        } else if (choice == 12) {
             loadAllData();
         } else {
             std::cout << "Invalid menu number." << std::endl;

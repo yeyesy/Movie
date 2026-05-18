@@ -6,6 +6,7 @@
 #include "BaseManager.h"
 #include "MovieManager.h"
 #include "Rating.h"
+#include "SimilarityCalculator.h"
 #include "UserManager.h"
 
 class RatingManager : public BaseManager {
@@ -33,6 +34,15 @@ public:
     // 给定目标用户 ID，找出与他最相似的另一个用户。
     // bestSimilarity 通过引用参数带回“最高相似度分数”。
     int findMostSimilarUser(int targetUserId, double& bestSimilarity) const;
+
+    // 第10周 2차시:
+    // 直接比较两个指定用户，并把详细结果返回给调用者。
+    //
+    // 这个函数的意义:
+    // - 便于手动验证课件里的示例
+    // - 便于菜单直接输出调试信息
+    // - 便于后续 GDB 调试时把问题范围缩小到“两个指定用户”
+    SimilarityResult compareUsers(int userId1, int userId2) const;
     void showAllRatings() const;
     void showRatingsForMovie(int movieId, const MovieManager& movieManager) const;
 };

@@ -4,6 +4,14 @@
 
 double SimilarityCalculator::calculate(const std::vector<Rating>& user1,
                                        const std::vector<Rating>& user2) {
+    // 这个轻量接口适合“我只想要最终分数”的场景。
+    // 真正的计算逻辑统一走 detailed 版本，避免重复代码。
+    SimilarityResult result = calculateDetailed(user1, user2);
+    return result.similarity;
+}
+
+SimilarityResult SimilarityCalculator::calculateDetailed(const std::vector<Rating>& user1,
+                                                         const std::vector<Rating>& user2) {
     // commonCount:
     // 两个用户共同评分过的电影数量
     int commonCount = 0;
@@ -21,6 +29,7 @@ double SimilarityCalculator::calculate(const std::vector<Rating>& user1,
     for (const Rating& r1 : user1) {
         for (const Rating& r2 : user2) {
             if (r1.getMId() == r2.getMId()) {
+                // 一旦 movieId 相同，说明发现了一部“共同评分电影”。
                 commonCount++;
 
                 // abs(评分1 - 评分2):
@@ -34,7 +43,9 @@ double SimilarityCalculator::calculate(const std::vector<Rating>& user1,
     // 说明两个人几乎没有可比较的依据
     // 课件里建议返回一个很低的分数，表示“无法比较”
     if (commonCount == 0) {
-        return -100.0;
+        // 这里把 0, 0.0, -100.0 一起返回，
+        // 调试时一眼就能知道: 不是差值问题，而是“根本没有共同电影”。
+        return {0, 0.0, -100.0};
     }
 
     // 第10周简化公式:
@@ -43,5 +54,9 @@ double SimilarityCalculator::calculate(const std::vector<Rating>& user1,
     // 含义:
     // - 共同电影越多，分数越高
     // - 评分差越大，分数越低
-    return (commonCount * 10.0) - scoreDiffSum;
+    //
+    // 注意:
+    // 这里故意把最终值也放进 SimilarityResult，
+    // 这样调用方既能看中间过程，也不用自己重复算一遍公式。
+    return {commonCount, scoreDiffSum, (commonCount * 10.0) - scoreDiffSum};
 }

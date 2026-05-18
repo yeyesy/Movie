@@ -2,8 +2,6 @@
 
 #include <sstream>
 
-#include "SimilarityCalculator.h"
-
 bool RatingManager::loadFromFile(const std::string& filename) {
     std::ifstream file;
     if (!openInputFile(file, filename)) {
@@ -148,6 +146,16 @@ int RatingManager::findMostSimilarUser(int targetUserId, double& bestSimilarity)
     }
 
     return bestUserId;
+}
+
+SimilarityResult RatingManager::compareUsers(int userId1, int userId2) const {
+    // 先分别取出两个用户的评分列表。
+    // 这一步把“读取数据”和“计算相似度”分开，职责更清楚。
+    std::vector<Rating> user1Ratings = findByUser(userId1);
+    std::vector<Rating> user2Ratings = findByUser(userId2);
+
+    // 直接复用 SimilarityCalculator 的详细版本。
+    return SimilarityCalculator::calculateDetailed(user1Ratings, user2Ratings);
 }
 
 void RatingManager::showAllRatings() const {
