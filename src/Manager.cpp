@@ -1,9 +1,10 @@
 #include "Manager.h"
 
-#include <fstream>
 #include <iostream>
 #include <limits>
-#include <sstream>
+#include <stdexcept>
+
+#include "ProjectConstants.h"
 
 namespace {
 const std::string kMoviesFile = "data/movies.csv";
@@ -16,65 +17,59 @@ Manager::Manager()
 
 bool Manager::loadAllData() {
     // 第9周: 程序启动时先把三个 CSV 文件全部读入内存。
-    bool moviesLoaded = movieManager.loadFromFile(kMoviesFile);
-    bool usersLoaded = userManager.loadFromFile(kUsersFile);
-    bool ratingsLoaded = ratingManager.loadFromFile(kRatingsFile);
+    try {
+        movieManager.loadFromFile(kMoviesFile);
+        userManager.loadFromFile(kUsersFile);
+        ratingManager.loadFromFile(kRatingsFile);
+    } catch (const std::exception& e) {
+        // W12 异常处理:
+        // 文件打不开属于严重错误，BaseManager 会 throw runtime_error。
+        // 这里统一 catch，避免程序直接崩溃，并把错误原因显示给用户。
+        std::cout << "Data loading failed: " << e.what() << std::endl;
+        return false;
+    }
 
     movieManager.resetRatings();
 
-    if (ratingsLoaded) {
-        // 评分文件读入后，再把分数重新累计到 Movie 对象中。
-        std::ifstream ratingFile(kRatingsFile);
-        if (ratingFile.is_open()) {
-            std::string line;
-            std::getline(ratingFile, line);
-
-            while (std::getline(ratingFile, line)) {
-                if (line.empty()) {
-                    continue;
-                }
-
-                std::stringstream ss(line);
-                std::string token;
-
-                std::getline(ss, token, ',');
-                int movieId = std::stoi(token);
-                std::getline(ss, token, ',');
-                int userId = std::stoi(token);
-                std::getline(ss, token, ',');
-                double score = std::stod(token);
-
-                Movie* movie = movieManager.findMovieById(movieId);
-                if (movie != nullptr && userManager.findUserById(userId) != nullptr) {
-                    movie->addRating(score);
-                }
-            }
-            ratingFile.close();
+    // W12 重构重点:
+    // 以前这里会在 ratingManager.loadFromFile() 之后，再重新打开 ratings.csv。
+    // 这会造成重复文件 I/O，也让 loadAllData() 同时负责“读文件”和“重新解析 CSV”。
+    //
+    // 现在的设计:
+    // 1. RatingManager 专门负责读取 ratings.csv。
+    // 2. Manager 只使用 ratingManager.getRatings() 中已经加载好的数据。
+    // 3. loadAllData() 的责任更清楚: 统筹加载，并把评分同步到 Movie 对象。
+    for (const auto& rating : ratingManager.getRatings()) {
+        Movie* movie = movieManager.findMovieById(rating.getMId());
+        if (movie != nullptr && userManager.findUserById(rating.getUId()) != nullptr) {
+            movie->addRating(rating.getScore());
         }
     }
 
-    if (moviesLoaded && usersLoaded && ratingsLoaded) {
-        std::cout << "Data loaded successfully." << std::endl;
-        return true;
-    }
-
-    std::cout << "Data loading failed." << std::endl;
-    return false;
+    std::cout << "Data loaded successfully." << std::endl;
+    return true;
 }
 
 bool Manager::saveAllData() const {
     // 第9周: 退出程序前把当前内存数据写回 CSV。
-    bool moviesSaved = movieManager.saveToFile(kMoviesFile);
-    bool usersSaved = userManager.saveToFile(kUsersFile);
-    bool ratingsSaved = ratingManager.saveToFile(kRatingsFile);
+    try {
+        bool moviesSaved = movieManager.saveToFile(kMoviesFile);
+        bool usersSaved = userManager.saveToFile(kUsersFile);
+        bool ratingsSaved = ratingManager.saveToFile(kRatingsFile);
 
-    if (moviesSaved && usersSaved && ratingsSaved) {
+        if (!moviesSaved || !usersSaved || !ratingsSaved) {
+            std::cout << "Data saving failed." << std::endl;
+            return false;
+        }
+
         std::cout << "Data saved successfully." << std::endl;
         return true;
+    } catch (const std::exception& e) {
+        // W12 异常处理:
+        // 保存失败时不要静默失败，要把原因报告出来。
+        std::cout << "Data saving failed: " << e.what() << std::endl;
+        return false;
     }
-
-    std::cout << "Data saving failed." << std::endl;
-    return false;
 }
 
 void Manager::showMenu() const {
@@ -218,7 +213,7 @@ void Manager::run() {
             std::cout << "Target User ID: ";
             std::cin >> targetUserId;
 
-            double bestSimilarity = -101.0;
+            double bestSimilarity = ProjectConstants::INITIAL_BEST_SIMILARITY;
             int bestUserId = ratingManager.findMostSimilarUser(targetUserId, bestSimilarity);
 
             if (bestUserId == -1) {
@@ -249,7 +244,7 @@ void Manager::run() {
             std::cin >> userId2;
 
             SimilarityResult result = ratingManager.compareUsers(userId1, userId2);
-            if (result.similarity == -100.0) {
+            if (result.similarity == ProjectConstants::NO_COMMON_MOVIE_SIMILARITY) {
                 // 返回 -100 代表没有共同评分电影，无法比较。
                 std::cout << "These users have no common rated movies." << std::endl;
             } else {
@@ -261,8 +256,8 @@ void Manager::run() {
             }
         } else if (choice == 12) {
             int targetUserId = 0;
-            int k = 3;
-            int n = 5;
+            int k = ProjectConstants::DEFAULT_SIMILAR_USER_COUNT;
+            int n = ProjectConstants::DEFAULT_RECOMMENDATION_COUNT;
 
             std::cout << "Target User ID: ";
             std::cin >> targetUserId;

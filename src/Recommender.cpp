@@ -6,6 +6,7 @@
 #include <utility>
 #include <vector>
 
+#include "ProjectConstants.h"
 #include "SimilarityCalculator.h"
 
 Recommender::Recommender(MovieManager& movieManager, RatingManager& ratingManager)
@@ -20,6 +21,15 @@ double Recommender::calculateSimilarity(int userId1, int userId2) const {
 }
 
 std::vector<std::pair<int, double>> Recommender::findSimilarUsers(int targetUserId, int k) const {
+    // M2 -> M3 新增语法点: vector<pair<int, double>>
+    //
+    // similarities 中每个元素保存一位用户和他的相似度:
+    // - first  = otherUserId
+    // - second = similarity
+    //
+    // 为什么不用两个 vector 分别保存 userId 和 similarity?
+    // - pair 可以保证一个 userId 永远和它对应的 similarity 绑在一起。
+    // - 排序时移动的是整个 pair，不会发生 ID 和分数错位。
     std::vector<std::pair<int, double>> similarities;
     std::vector<Rating> myRatings = ratingManager.findByUser(targetUserId);
 
@@ -28,6 +38,15 @@ std::vector<std::pair<int, double>> Recommender::findSimilarUsers(int targetUser
         return similarities;
     }
 
+    // M2 -> M3 新增/强化语法点: range-based for
+    //
+    // for (int otherUserId : ratingManager.getAllUserIds())
+    // 表示把所有用户 ID 一个一个取出来。
+    //
+    // 为什么这样写?
+    // - 比传统 for 循环更简洁。
+    // - 这里不需要下标，只需要每个 userId 本身。
+    //
     // 遍历系统里所有出现过评分的用户，逐个和目标用户比较。
     for (int otherUserId : ratingManager.getAllUserIds()) {
         if (otherUserId == targetUserId) {
@@ -38,13 +57,21 @@ std::vector<std::pair<int, double>> Recommender::findSimilarUsers(int targetUser
         double similarity = calculateSimilarity(targetUserId, otherUserId);
 
         // 过滤掉“完全无法比较”的用户。
-        if (similarity > -100.0) {
+        if (similarity > ProjectConstants::NO_COMMON_MOVIE_SIMILARITY) {
             similarities.push_back({otherUserId, similarity});
         }
     }
 
-    // 第11周:
-    // 用 sort + lambda 按相似度从高到低排序。
+    // M2 -> M3 新增语法点: sort + lambda
+    //
+    // sort 默认不知道 pair<int,double> 应该按 first 还是 second 排。
+    // 所以这里用 lambda 自定义比较规则:
+    //   a.second > b.second
+    // 意思是“相似度更高的排前面”。
+    //
+    // 为什么这样设计?
+    // - 推荐算法需要先找到最相似的用户。
+    // - lambda 可以把排序规则直接写在使用处，代码更直观。
     std::sort(similarities.begin(), similarities.end(),
               [](const std::pair<int, double>& a, const std::pair<int, double>& b) {
                   return a.second > b.second;
@@ -76,15 +103,27 @@ std::vector<Movie> Recommender::recommend(int targetUserId, int k, int n, double
         return recommendations;
     }
 
-    // 第11周:
-    // 用 set 保存“目标用户已经看过的电影”，后面快速排除。
+    // M2 -> M3 新增语法点: set
+    //
+    // set<int> watchedMovieIds 用来保存目标用户已经评分过的 movieId。
+    // set 的特点:
+    // - 不保存重复值。
+    // - find() 可以快速判断某个 movieId 是否存在。
+    //
+    // 为什么这样设计?
+    // - 推荐系统不能推荐用户已经看过的电影。
+    // - 用 set 查询是否看过，比每次遍历 vector 更清楚。
     std::set<int> watchedMovieIds;
     for (const auto& rating : myRatings) {
         watchedMovieIds.insert(rating.getMId());
     }
 
-    // movieScores:
-    // movieId -> 推荐分数
+    // M2 -> M3 新增语法点: map
+    //
+    // movieScores 的结构是:
+    //   movieId -> 推荐分数
+    //
+    // map<int, double> 可以把“电影 ID”和“累积分数”绑定起来。
     //
     // 这里采用“相似度 * 平分”的简单加权累积方式。
     // 也就是:
@@ -117,7 +156,13 @@ std::vector<Movie> Recommender::recommend(int targetUserId, int k, int n, double
         }
     }
 
-    // map 默认按 key 排序，所以要转成 vector<pair> 再按分数排序。
+    // map 默认按 key(movieId) 排序，不会按推荐分数排序。
+    // 所以要转成 vector<pair<int,double>>，再用 sort + lambda 按 second 排序。
+    //
+    // 设计理由:
+    // - map 适合累积每部电影的分数。
+    // - vector 适合排序和取前 N 个。
+    // 两种容器各做自己擅长的事情。
     std::vector<std::pair<int, double>> sortedScores(movieScores.begin(), movieScores.end());
     std::sort(sortedScores.begin(), sortedScores.end(),
               [](const std::pair<int, double>& a, const std::pair<int, double>& b) {

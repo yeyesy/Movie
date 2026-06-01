@@ -1,5 +1,7 @@
 #include "UserManager.h"
 
+#include <iostream>
+#include <stdexcept>
 #include <sstream>
 
 bool UserManager::loadFromFile(const std::string& filename) {
@@ -11,25 +13,40 @@ bool UserManager::loadFromFile(const std::string& filename) {
     users.clear();
 
     std::string line;
+    int lineNumber = 1;
     std::getline(file, line);  // CSV header skip
 
     while (std::getline(file, line)) {
+        lineNumber++;
         if (line.empty()) {
             continue;
         }
 
-        // CSV 格式: id,name,email
-        std::stringstream ss(line);
-        std::string token;
-        std::string name;
-        std::string email;
+        try {
+            // CSV 格式: id,name,email
+            std::stringstream ss(line);
+            std::string token;
+            std::string name;
+            std::string email;
 
-        std::getline(ss, token, ',');
-        int id = std::stoi(token);
-        std::getline(ss, name, ',');
-        std::getline(ss, email, ',');
+            if (!std::getline(ss, token, ',')) {
+                throw std::invalid_argument("missing user id");
+            }
+            int id = std::stoi(token);
+            if (!std::getline(ss, name, ',')) {
+                throw std::invalid_argument("missing user name");
+            }
+            if (!std::getline(ss, email, ',')) {
+                throw std::invalid_argument("missing user email");
+            }
 
-        addUser(User(id, name, email));
+            addUser(User(id, name, email));
+        } catch (const std::exception& e) {
+            // W12 异常处理:
+            // 用户 CSV 某一行损坏时，只跳过该行，避免整个程序无法启动。
+            std::cerr << "Skipping invalid user CSV line "
+                      << lineNumber << ": " << e.what() << std::endl;
+        }
     }
 
     file.close();

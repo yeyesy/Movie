@@ -1,6 +1,8 @@
 #include "MovieManager.h"
 
 #include <algorithm>
+#include <iostream>
+#include <stdexcept>
 #include <sstream>
 
 bool MovieManager::loadFromFile(const std::string& filename) {
@@ -12,28 +14,75 @@ bool MovieManager::loadFromFile(const std::string& filename) {
     movies.clear();
 
     std::string line;
+    int lineNumber = 1;
     std::getline(file, line);  // CSV header skip
 
     while (std::getline(file, line)) {
+        lineNumber++;
         if (line.empty()) {
             continue;
         }
 
         // 第2周: string 是更自然的文本处理方式。
-        // 第9周: 先整行读取，再用 stringstream 按 ',' 解析 CSV。
-        std::stringstream ss(line);
-        std::string token;
-        std::string title;
-        std::string genre;
+        // 第9周/M3 新增语法点: stringstream
+        //
+        // 使用方法:
+        // 1. 先用 getline(file, line) 读取 CSV 的一整行。
+        // 2. 再把 line 放进 stringstream ss(line)。
+        // 3. 最后用 getline(ss, token, ',') 按逗号逐个取字段。
+        //
+        // 为什么这样设计?
+        // - 文件读取和字段拆分分成两步，逻辑更清楚。
+        // - 一整行 CSV 先存在 line 中，方便 debug 时直接打印检查。
+        // - 比手动查找逗号位置更简单，适合 M3 文件 I/O 要求。
+        //
+        // M3 答辩重点:
+        // 当前实现是“简化版 CSV parser”，假设电影标题和类型中不包含逗号。
+        // 例如下面这种数据可以正常解析:
+        //   1,Inception,Sci-Fi,2010
+        //
+        // 但是如果标题本身包含逗号，例如:
+        //   2,Avengers, Endgame,Action,2019
+        // 程序会把 Avengers 和 Endgame 当成两个不同字段，导致解析错位。
+        //
+        // 解决方法有两种:
+        // 1. 简单方案: 把 CSV 分隔符从 ',' 改成 '|'
+        //    例如 2|Avengers, Endgame|Action|2019
+        // 2. 正式方案: 使用引号规则解析 CSV
+        //    例如 2,"Avengers, Endgame",Action,2019
+        //    parser 需要识别引号内部的逗号不是分隔符。
+        //
+        // M3 当前版本采用简单假设，重点展示文件读取、stringstream、
+        // Manager 结构和推荐功能；但我知道标题含逗号是一个 edge case。
+        try {
+            std::stringstream ss(line);
+            std::string token;
+            std::string title;
+            std::string genre;
 
-        std::getline(ss, token, ',');
-        int id = std::stoi(token);
-        std::getline(ss, title, ',');
-        std::getline(ss, genre, ',');
-        std::getline(ss, token, ',');
-        int year = std::stoi(token);
+            if (!std::getline(ss, token, ',')) {
+                throw std::invalid_argument("missing movie id");
+            }
+            int id = std::stoi(token);
+            if (!std::getline(ss, title, ',')) {
+                throw std::invalid_argument("missing movie title");
+            }
+            if (!std::getline(ss, genre, ',')) {
+                throw std::invalid_argument("missing movie genre");
+            }
+            if (!std::getline(ss, token, ',')) {
+                throw std::invalid_argument("missing release year");
+            }
+            int year = std::stoi(token);
 
-        addMovie(Movie(id, title, genre, year));
+            addMovie(Movie(id, title, genre, year));
+        } catch (const std::exception& e) {
+            // W12 异常处理:
+            // CSV 文件本身能打开，但某一行格式坏掉时，不应该让整个程序崩溃。
+            // 这里跳过坏行并继续读取后面的正常数据。
+            std::cerr << "Skipping invalid movie CSV line "
+                      << lineNumber << ": " << e.what() << std::endl;
+        }
     }
 
     file.close();
@@ -46,9 +95,22 @@ bool MovieManager::saveToFile(const std::string& filename) const {
         return false;
     }
 
-    // 第9周: CSV 保存时先写 header，再逐行写数据。
+    // 第9周/M3 新增语法点: ofstream
+    //
+    // ofstream 用来“写文件”，这里把内存中的 movies vector 保存回 CSV。
+    // 为什么 saveToFile() 是 const?
+    // - 保存文件只读取 movies 的内容，不应该改变 MovieManager 的状态。
+    // - const 可以把这个设计意图交给编译器检查。
+    //
+    // CSV 保存时先写 header，再逐行写数据。
     file << "id,title,genre,year\n";
     for (const auto& movie : movies) {
+        // M3 新增/强化语法点: range-based for + const auto&
+        //
+        // const auto& movie 表示:
+        // - auto: 让编译器自动推断 movie 的类型是 Movie。
+        // - &: 不复制 Movie 对象，提高效率。
+        // - const: 这里只读取电影信息，不允许修改 movie。
         file << movie.getId() << ","
              << movie.getTitle() << ","
              << movie.getGenre() << ","
@@ -120,11 +182,35 @@ void MovieManager::showMoviesSortedByRating() const {
         return;
     }
 
+    // M3 答辩重点:
+    // 这里没有直接 sort(movies.begin(), movies.end())，而是先复制一份 sortedMovies。
+    // 原因是 sort 会改变 vector 本身的顺序；如果直接排序 movies，
+    // 之后 saveToFile() 被调用时，CSV 文件也会按照排序后的顺序保存。
+    //
+    // 当前实现选择“只为了显示而排序”:
+    // 1. movies 原本的存储顺序保持不变。
+    // 2. saveToFile() 保存 CSV 时仍然按照原来的 movies 顺序输出。
+    // 3. showMoviesSortedByRating() 只影响屏幕显示，不影响真实数据。
+    //
+    // 如果老师问 “sortByRating() 是永久排序吗，CSV 也会改变吗？”
+    // 可以回答:
+    // 当前代码不是永久排序，因为我排序的是 movies 的副本 sortedMovies。
+    // 因此这里只显示排序结果，不会改变 movies，也不会改变 CSV 保存顺序。
     std::vector<Movie> sortedMovies = movies;
-    // 第6周: 这里直接使用 Movie::operator< 的比较规则排序。
+    // M2 -> M3 相关语法点: std::sort
+    //
+    // sort(begin, end) 会重新排列容器中的元素。
+    // 这里直接使用 Movie::operator< 的比较规则排序。
+    //
+    // 为什么先复制再 sort?
+    // - sort 会改变 vector 的顺序。
+    // - 为了只影响显示，不影响原始数据和 CSV 保存顺序，所以排序副本。
     std::sort(sortedMovies.begin(), sortedMovies.end());
 
     for (auto it = sortedMovies.rbegin(); it != sortedMovies.rend(); ++it) {
+        // rbegin()/rend():
+        // 这里从后往前遍历，因为 operator< 默认从低到高排序，
+        // 反向输出就可以显示“评分从高到低”的结果。
         std::cout << *it << std::endl;
     }
 }

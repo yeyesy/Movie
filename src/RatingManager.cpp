@@ -1,6 +1,10 @@
 #include "RatingManager.h"
 
+#include <iostream>
+#include <stdexcept>
 #include <sstream>
+
+#include "ProjectConstants.h"
 
 bool RatingManager::loadFromFile(const std::string& filename) {
     std::ifstream file;
@@ -11,29 +15,49 @@ bool RatingManager::loadFromFile(const std::string& filename) {
     ratings.clear();
 
     std::string line;
+    int lineNumber = 1;
     std::getline(file, line);  // CSV header skip
 
     while (std::getline(file, line)) {
+        lineNumber++;
         if (line.empty()) {
             continue;
         }
 
-        // 第2周: 先把一整行当成 string，再逐个拆分字段。
-        // CSV 格式: movieId,userId,score
-        std::stringstream ss(line);
-        std::string token;
-        int movieId = 0;
-        int userId = 0;
-        double score = 0.0;
+        try {
+            // 第2周: 先把一整行当成 string，再逐个拆分字段。
+            // CSV 格式: movieId,userId,score
+            std::stringstream ss(line);
+            std::string token;
+            int movieId = 0;
+            int userId = 0;
+            double score = 0.0;
 
-        std::getline(ss, token, ',');
-        movieId = std::stoi(token);
-        std::getline(ss, token, ',');
-        userId = std::stoi(token);
-        std::getline(ss, token, ',');
-        score = std::stod(token);
+            if (!std::getline(ss, token, ',')) {
+                throw std::invalid_argument("missing movie id");
+            }
+            movieId = std::stoi(token);
+            if (!std::getline(ss, token, ',')) {
+                throw std::invalid_argument("missing user id");
+            }
+            userId = std::stoi(token);
+            if (!std::getline(ss, token, ',')) {
+                throw std::invalid_argument("missing score");
+            }
+            score = std::stod(token);
 
-        ratings.emplace_back(movieId, userId, score);
+            if (score < ProjectConstants::MIN_RATING_SCORE ||
+                score > ProjectConstants::MAX_RATING_SCORE) {
+                throw std::out_of_range("score is outside valid range");
+            }
+
+            ratings.emplace_back(movieId, userId, score);
+        } catch (const std::exception& e) {
+            // W12 异常处理:
+            // ratings.csv 中一行坏掉时，只跳过坏行，继续加载其他评分。
+            std::cerr << "Skipping invalid rating CSV line "
+                      << lineNumber << ": " << e.what() << std::endl;
+        }
     }
 
     file.close();
@@ -71,7 +95,8 @@ bool RatingManager::addRating(int movieId, int userId, double score,
         return false;
     }
 
-    if (score < 1.0 || score > 5.0) {
+    if (score < ProjectConstants::MIN_RATING_SCORE ||
+        score > ProjectConstants::MAX_RATING_SCORE) {
         return false;
     }
 
@@ -93,6 +118,10 @@ std::vector<Rating> RatingManager::findByUser(int userId) const {
     }
 
     return result;
+}
+
+const std::vector<Rating>& RatingManager::getRatings() const {
+    return ratings;
 }
 
 std::vector<int> RatingManager::getAllUserIds() const {
@@ -123,14 +152,14 @@ int RatingManager::findMostSimilarUser(int targetUserId, double& bestSimilarity)
 
     // 如果目标用户根本没有评分，就无法做相似度比较。
     if (targetRatings.empty()) {
-        bestSimilarity = -100.0;
+        bestSimilarity = ProjectConstants::NO_COMMON_MOVIE_SIMILARITY;
         return -1;
     }
 
     int bestUserId = -1;
 
     // 初始值设得比“无法比较”的 -100 更小，方便第一次比较时直接更新。
-    bestSimilarity = -101.0;
+    bestSimilarity = ProjectConstants::INITIAL_BEST_SIMILARITY;
 
     // 遍历所有其他用户，逐个计算相似度，保留最大值。
     for (int otherUserId : getAllUserIds()) {

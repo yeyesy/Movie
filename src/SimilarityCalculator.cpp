@@ -2,6 +2,8 @@
 
 #include <cmath>
 
+#include "ProjectConstants.h"
+
 double SimilarityCalculator::calculate(const std::vector<Rating>& user1,
                                        const std::vector<Rating>& user2) {
     // 这个轻量接口适合“我只想要最终分数”的场景。
@@ -12,6 +14,16 @@ double SimilarityCalculator::calculate(const std::vector<Rating>& user1,
 
 SimilarityResult SimilarityCalculator::calculateDetailed(const std::vector<Rating>& user1,
                                                          const std::vector<Rating>& user2) {
+    // M2 -> M3 新增语法点: const std::vector<Rating>&
+    //
+    // user1 和 user2 是两个用户的评分列表。
+    // 用 const 引用传参有两个目的:
+    // 1. & 避免复制整份 vector，提高效率。
+    // 2. const 保证相似度计算不会修改原始评分。
+    //
+    // 为什么这样设计?
+    // - 推荐算法会频繁比较用户，如果每次都复制 vector，会浪费时间和内存。
+    // - 相似度计算只应该“读取评分”，不应该改变评分数据。
     // commonCount:
     // 两个用户共同评分过的电影数量
     int commonCount = 0;
@@ -20,7 +32,7 @@ SimilarityResult SimilarityCalculator::calculateDetailed(const std::vector<Ratin
     // 共同评分电影的“评分差绝对值”总和
     double scoreDiffSum = 0.0;
 
-    // 第10周:
+    // 第10周/M3 新增算法实现:
     // 用双重循环找出两个用户共同评分过的电影。
     //
     // 外层: 遍历 user1 的每条评分
@@ -39,13 +51,14 @@ SimilarityResult SimilarityCalculator::calculateDetailed(const std::vector<Ratin
         }
     }
 
+    // M3 推荐算法 edge case:
     // 如果没有共同评分电影:
     // 说明两个人几乎没有可比较的依据
     // 课件里建议返回一个很低的分数，表示“无法比较”
     if (commonCount == 0) {
         // 这里把 0, 0.0, -100.0 一起返回，
         // 调试时一眼就能知道: 不是差值问题，而是“根本没有共同电影”。
-        return {0, 0.0, -100.0};
+        return {0, 0.0, ProjectConstants::NO_COMMON_MOVIE_SIMILARITY};
     }
 
     // 第10周简化公式:

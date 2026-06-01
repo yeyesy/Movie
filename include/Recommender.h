@@ -4,19 +4,46 @@
 
 #include "Movie.h"
 #include "MovieManager.h"
+#include "ProjectConstants.h"
 #include "RatingManager.h"
 
+// M2 -> M3 新增设计: Recommender 推荐器
+//
+// M2 主要是“保存和管理电影/用户/评分”。
+// M3 在此基础上新增“根据评分数据产生推荐结果”的功能。
+//
+// 为什么单独做 Recommender 类?
+// - MovieManager 只应该负责电影数据管理。
+// - RatingManager 只应该负责评分数据管理。
+// - 推荐算法需要同时使用电影和评分，如果放进某一个 Manager，会让职责混乱。
+// - 单独做 Recommender 可以让“推荐逻辑”集中在一个地方，之后也方便改算法。
 class Recommender {
 private:
-    // 第11周:
-    // 推荐器本身不拥有电影/评分数据，只是“借用”现有 Manager 的数据。
-    // 用引用可以避免复制大量对象，也能保持数据和主系统同步。
+    // M2 -> M3 新增语法点: 引用成员 reference member
+    //
+    // MovieManager& 和 RatingManager& 表示 Recommender 不复制数据，
+    // 而是直接使用系统里已经存在的 Manager。
+    //
+    // 为什么不用普通对象成员?
+    // - 如果写成 MovieManager movieManager，会复制一份电影数据。
+    // - 推荐器看到的可能不是主程序里的最新数据。
+    //
+    // 为什么用引用?
+    // - 避免复制大量 vector 数据。
+    // - 保证推荐器和主菜单使用的是同一份电影/评分数据。
+    // - 这体现了 M3 中“多个类协作完成推荐”的设计。
     MovieManager& movieManager;
     RatingManager& ratingManager;
 
 public:
-    // 第11周:
-    // 引用成员必须在初始化列表里初始化，所以构造函数是必须的。
+    // M2 -> M3 新增语法点: constructor initializer list
+    //
+    // 引用成员必须在构造函数初始化列表中初始化，不能先空着再赋值。
+    // 所以 Recommender.cpp 中会写:
+    //   : movieManager(movieManager), ratingManager(ratingManager)
+    //
+    // 设计理由:
+    // - Recommender 一创建，就必须绑定到真实的 MovieManager 和 RatingManager。
     Recommender(MovieManager& movieManager, RatingManager& ratingManager);
 
     // 计算两个指定用户之间的相似度。
@@ -32,6 +59,12 @@ public:
     // 返回值:
     // - pair.first  = userId
     // - pair.second = similarity
+    //
+    // M2 -> M3 新增语法点: vector<pair<int, double>>
+    //
+    // pair<int, double> 同时保存两个值:
+    // - first  = userId
+    // - second = similarity
     //
     // 为什么返回 vector<pair<int, double>> ?
     // - 第11周课件明确推荐这种结构
@@ -50,7 +83,7 @@ public:
     // - 最终给菜单和用户展示时，最直接的就是电影对象本身
     // - 这样外层不需要再额外根据 movieId 查一次电影信息
     std::vector<Movie> recommend(int targetUserId,
-                                 int k = 3,
-                                 int n = 5,
-                                 double minScore = 4.0) const;
+                                 int k = ProjectConstants::DEFAULT_SIMILAR_USER_COUNT,
+                                 int n = ProjectConstants::DEFAULT_RECOMMENDATION_COUNT,
+                                 double minScore = ProjectConstants::DEFAULT_MIN_RECOMMEND_SCORE) const;
 };

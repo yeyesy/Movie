@@ -4,6 +4,15 @@
 
 #include "Rating.h"
 
+// M2 -> M3 新增语法点: struct
+//
+// struct SimilarityResult 用来一次返回多个相关结果。
+// 如果 calculateDetailed() 只返回 double，调用者只能知道最终相似度，
+// 但不知道共同电影数 commonCount 和评分差 scoreDiffSum。
+//
+// 为什么这样设计?
+// - M3/第10周调试时，经常需要解释“相似度是怎么算出来的”。
+// - 把中间结果也保存下来，答辩和调试都更清楚。
 struct SimilarityResult {
     // 第10周:
     // 这不是单纯“为了多存几个值”，而是为了把相似度计算过程显式保留下来。
@@ -21,6 +30,16 @@ struct SimilarityResult {
 
 class SimilarityCalculator {
 public:
+    // M2 -> M3 新增语法点: static member function
+    //
+    // static 表示调用这个函数时不需要创建 SimilarityCalculator 对象。
+    // 使用方式:
+    //   SimilarityCalculator::calculate(ratingsA, ratingsB);
+    //
+    // 为什么这样设计?
+    // - 相似度计算不需要保存对象状态，只需要输入两组评分并返回结果。
+    // - 所以把它设计成工具类函数，比每次 new 一个对象更简单。
+    //
     // 第10周: 这是“用户相似度计算器”的核心接口。
     // 输入:
     // - user1: 第一个用户的评分记录 목록
