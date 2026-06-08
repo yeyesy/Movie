@@ -16,10 +16,11 @@
 CXX = g++
 
 # -std=c++17 : 使用 C++17 标准。
-# -Wall      : 开启常见 warning，M3 提交前应尽量保持无警告。
+# -Wall      : 开启常见 warning，M3/M4 提交前应尽量保持无警告。
 # -g         : 保留调试信息，方便 gdb / valgrind 检查。
+# -O2        : Week13 性能优化。让编译器自动做常见优化，适合展示/发布版本。
 # -Iinclude  : 告诉编译器去 include/ 文件夹中寻找 .h 头文件。
-CXXFLAGS = -std=c++17 -Wall -g -Iinclude
+CXXFLAGS = -std=c++17 -Wall -g -O2 -Iinclude
 
 # Week12 课件要求 make 后可以直接 ./main 运行。
 TARGET = main

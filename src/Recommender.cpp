@@ -8,6 +8,7 @@
 
 #include "ProjectConstants.h"
 #include "SimilarityCalculator.h"
+#include "Timer.h"
 
 Recommender::Recommender(MovieManager& movieManager, RatingManager& ratingManager)
     : movieManager(movieManager), ratingManager(ratingManager) {}
@@ -21,6 +22,11 @@ double Recommender::calculateSimilarity(int userId1, int userId2) const {
 }
 
 std::vector<std::pair<int, double>> Recommender::findSimilarUsers(int targetUserId, int k) const {
+    // Week13 Performance:
+    // 用 Timer 测量“寻找相似用户”这一步的耗时。
+    // Timer 是 RAII 对象，函数结束或 early return 时会自动输出时间。
+    Timer timer("findSimilarUsers");
+
     // M2 -> M3 新增语法点: vector<pair<int, double>>
     //
     // similarities 中每个元素保存一位用户和他的相似度:
@@ -86,6 +92,11 @@ std::vector<std::pair<int, double>> Recommender::findSimilarUsers(int targetUser
 }
 
 std::vector<Movie> Recommender::recommend(int targetUserId, int k, int n, double minScore) const {
+    // Week13 Performance:
+    // recommend() 是推荐系统最核心的函数，适合用 chrono 测量性能。
+    // 输出单位是 microseconds，方便观察小数据集下的耗时。
+    Timer timer("recommend");
+
     std::vector<Movie> recommendations;
     std::vector<Rating> myRatings = ratingManager.findByUser(targetUserId);
 
@@ -131,6 +142,13 @@ std::vector<Movie> Recommender::recommend(int targetUserId, int k, int n, double
     // 这部电影累积到的推荐分数就越高。
     std::map<int, double> movieScores;
 
+    // Week13 Performance:
+    // 这里使用 const auto& 遍历 similarUsers，而不是 auto similarUser。
+    // - auto similarUser 会在每次循环时复制一个 pair<int, double>。
+    // - const auto& similarUser 不复制，只读引用原元素。
+    //
+    // 在当前小数据集里差异不大，但当用户数量/评分数量变大时，
+    // “避免不必要复制”会成为重要优化点。
     for (const auto& similarUser : similarUsers) {
         int otherUserId = similarUser.first;
         double similarity = similarUser.second;
@@ -169,6 +187,9 @@ std::vector<Movie> Recommender::recommend(int targetUserId, int k, int n, double
                   return a.second > b.second;
               });
 
+    // Week13 Performance:
+    // sortedScores 可能包含很多候选电影，所以同样使用 const auto&。
+    // 这符合课件原则: 类对象、pair、vector 元素读取时优先用 const reference。
     for (const auto& scoreEntry : sortedScores) {
         const Movie* movie = movieManager.findMovieById(scoreEntry.first);
         if (movie != nullptr) {

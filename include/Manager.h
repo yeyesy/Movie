@@ -17,6 +17,16 @@ private:
 
     bool loadAllData();
     bool saveAllData() const;
+    bool handleMenuChoice(int choice);
+
+    void handleAddMovie();
+    void handleSearchMovieByTitle();
+    void handleAddUser();
+    void handleAddRating();
+    void handleShowRatingsForMovie() const;
+    void handleFindMostSimilarUser() const;
+    void handleCompareUsers() const;
+    void handleRecommendMovies() const;
 
 public:
     Manager();
