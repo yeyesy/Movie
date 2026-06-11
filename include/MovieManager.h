@@ -52,8 +52,21 @@ public:
     Movie* findMovieByTitle(const std::string& title);
     const Movie* findMovieById(int movieId) const;
 
+    // Week14 扩展功能: 按类型筛选电影
+    //
+    // 参数为什么用 const std::string& ?
+    // - genre 是字符串，如果值传递会复制一份。
+    // - const& 表示只读取、不修改，并且避免复制成本。
+    //
+    // 返回 vector<Movie> 的理由:
+    // - 筛选结果可能有 0 部、1 部或多部电影。
+    // - 返回一个新的 vector 可以保护 MovieManager 内部 movies 原始数据。
+    // - 外部拿到结果后只负责显示，不会影响原本 CSV 保存顺序。
+    std::vector<Movie> filterByGenre(const std::string& genre) const;
+
     void showAllMovies() const;
     void showMoviesSortedByRating() const;
+    void showMoviesByGenre(const std::string& genre) const;
     void resetRatings();
     std::vector<Movie>& getMovies();
     const std::vector<Movie>& getMovies() const;

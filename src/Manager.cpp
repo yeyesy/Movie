@@ -21,15 +21,16 @@ constexpr int MENU_ADD_MOVIE = 1;
 constexpr int MENU_SEARCH_MOVIE = 2;
 constexpr int MENU_SHOW_MOVIES = 3;
 constexpr int MENU_SORT_MOVIES = 4;
-constexpr int MENU_ADD_USER = 5;
-constexpr int MENU_SHOW_USERS = 6;
-constexpr int MENU_ADD_RATING = 7;
-constexpr int MENU_SHOW_RATINGS_FOR_MOVIE = 8;
-constexpr int MENU_SHOW_ALL_RATINGS = 9;
-constexpr int MENU_FIND_SIMILAR_USER = 10;
-constexpr int MENU_COMPARE_USERS = 11;
-constexpr int MENU_RECOMMEND_MOVIES = 12;
-constexpr int MENU_RELOAD_DATA = 13;
+constexpr int MENU_FILTER_MOVIES_BY_GENRE = 5;
+constexpr int MENU_ADD_USER = 6;
+constexpr int MENU_SHOW_USERS = 7;
+constexpr int MENU_ADD_RATING = 8;
+constexpr int MENU_SHOW_RATINGS_FOR_MOVIE = 9;
+constexpr int MENU_SHOW_ALL_RATINGS = 10;
+constexpr int MENU_FIND_SIMILAR_USER = 11;
+constexpr int MENU_COMPARE_USERS = 12;
+constexpr int MENU_RECOMMEND_MOVIES = 13;
+constexpr int MENU_RELOAD_DATA = 14;
 }
 
 Manager::Manager()
@@ -94,17 +95,18 @@ void Manager::showMenu() const {
     std::cout << "2. Search by title" << std::endl;
     std::cout << "3. Show all movies" << std::endl;
     std::cout << "4. Show movies sorted by rating" << std::endl;
+    std::cout << "5. Filter movies by genre" << std::endl;
     std::cout << "[ User ]" << std::endl;
-    std::cout << "5. Add user" << std::endl;
-    std::cout << "6. Show all users" << std::endl;
+    std::cout << "6. Add user" << std::endl;
+    std::cout << "7. Show all users" << std::endl;
     std::cout << "[ Rating ]" << std::endl;
-    std::cout << "7. Add rating" << std::endl;
-    std::cout << "8. Show ratings for a movie" << std::endl;
-    std::cout << "9. Show all ratings" << std::endl;
-    std::cout << "10. Find most similar user" << std::endl;
-    std::cout << "11. Compare two users similarity" << std::endl;
-    std::cout << "12. Recommend movies for user" << std::endl;
-    std::cout << "13. Reload CSV files" << std::endl;
+    std::cout << "8. Add rating" << std::endl;
+    std::cout << "9. Show ratings for a movie" << std::endl;
+    std::cout << "10. Show all ratings" << std::endl;
+    std::cout << "11. Find most similar user" << std::endl;
+    std::cout << "12. Compare two users similarity" << std::endl;
+    std::cout << "13. Recommend movies for user" << std::endl;
+    std::cout << "14. Reload CSV files" << std::endl;
     std::cout << "0. Save and exit" << std::endl;
     std::cout << "Select > ";
 }
@@ -150,6 +152,9 @@ bool Manager::handleMenuChoice(int choice) {
             return true;
         case MENU_SORT_MOVIES:
             movieManager.showMoviesSortedByRating();
+            return true;
+        case MENU_FILTER_MOVIES_BY_GENRE:
+            handleFilterMoviesByGenre();
             return true;
         case MENU_ADD_USER:
             handleAddUser();
@@ -221,6 +226,18 @@ void Manager::handleSearchMovieByTitle() {
     } else {
         std::cout << *movie << std::endl;
     }
+}
+
+void Manager::handleFilterMoviesByGenre() const {
+    // Week14 扩展功能:
+    // 输入一个 genre，只显示该类型电影。
+    // 这不会改变 movies vector 本身，也不会影响 saveToFile() 的 CSV 顺序。
+    std::string genre;
+    std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+    std::cout << "Genre: ";
+    std::getline(std::cin, genre);
+
+    movieManager.showMoviesByGenre(genre);
 }
 
 void Manager::handleAddUser() {

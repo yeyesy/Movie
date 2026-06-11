@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <iostream>
+#include <iterator>
 #include <stdexcept>
 #include <sstream>
 
@@ -162,6 +163,35 @@ Movie* MovieManager::findMovieByTitle(const std::string& title) {
     return nullptr;
 }
 
+std::vector<Movie> MovieManager::filterByGenre(const std::string& genre) const {
+    std::vector<Movie> result;
+
+    // Week14 扩展功能: std::copy_if + lambda
+    //
+    // copy_if 的作用:
+    // - 遍历 movies 中的每一部电影。
+    // - 只把满足条件的电影复制到 result。
+    //
+    // back_inserter(result) 的作用:
+    // - 每找到一部符合条件的电影，就自动 result.push_back(movie)。
+    //
+    // [&genre](const Movie& movie) 是 lambda:
+    // - [&genre] 捕获外部输入的 genre，用来和电影类型比较。
+    // - const Movie& 避免复制 Movie，同时保证不会修改电影对象。
+    //
+    // 为什么这样设计?
+    // - 这是 Week14 课件推荐的现代 C++ 写法。
+    // - 比手写 for + if 更能展示 STL algorithm 的使用。
+    // - 原始 movies 不会被改变，只产生一个筛选结果。
+    std::copy_if(movies.begin(), movies.end(),
+                 std::back_inserter(result),
+                 [&genre](const Movie& movie) {
+                     return movie.getGenre() == genre;
+                 });
+
+    return result;
+}
+
 void MovieManager::showAllMovies() const {
     std::cout << "\n--- Movie List ---" << std::endl;
     if (movies.empty()) {
@@ -171,6 +201,23 @@ void MovieManager::showAllMovies() const {
 
     for (const auto& movie : movies) {
         // 第4周: range-based for 是遍历 vector 的常用写法。
+        std::cout << movie << std::endl;
+    }
+}
+
+void MovieManager::showMoviesByGenre(const std::string& genre) const {
+    std::cout << "\n--- Movies In Genre: " << genre << " ---" << std::endl;
+
+    std::vector<Movie> filteredMovies = filterByGenre(genre);
+    if (filteredMovies.empty()) {
+        std::cout << "No movies found for this genre." << std::endl;
+        return;
+    }
+
+    // Week13/Week14:
+    // 这里只展示筛选结果，不修改 result，也不修改 MovieManager 内部 movies。
+    // 所以使用 const auto&，避免复制 Movie 对象。
+    for (const auto& movie : filteredMovies) {
         std::cout << movie << std::endl;
     }
 }

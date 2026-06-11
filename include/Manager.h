@@ -21,6 +21,7 @@ private:
 
     void handleAddMovie();
     void handleSearchMovieByTitle();
+    void handleFilterMoviesByGenre() const;
     void handleAddUser();
     void handleAddRating();
     void handleShowRatingsForMovie() const;
