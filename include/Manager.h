@@ -18,6 +18,8 @@ private:
     bool loadAllData();
     bool saveAllData() const;
     bool handleMenuChoice(int choice);
+    bool readInt(const std::string& prompt, int& value) const;
+    bool readDouble(const std::string& prompt, double& value) const;
 
     void handleAddMovie();
     void handleSearchMovieByTitle();
@@ -28,6 +30,7 @@ private:
     void handleFindMostSimilarUser() const;
     void handleCompareUsers() const;
     void handleRecommendMovies() const;
+    void handleExportMoviesToSql() const;
 
 public:
     Manager();

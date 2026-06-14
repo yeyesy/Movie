@@ -39,7 +39,8 @@ SRCS = $(SRCDIR)/main.cpp \
        $(SRCDIR)/UserManager.cpp \
        $(SRCDIR)/RatingManager.cpp \
        $(SRCDIR)/SimilarityCalculator.cpp \
-       $(SRCDIR)/Recommender.cpp
+       $(SRCDIR)/Recommender.cpp \
+       $(SRCDIR)/DatabaseExporter.cpp
 
 # 把 src/xxx.cpp 转换为 obj/xxx.o。
 # 例: src/Movie.cpp -> obj/Movie.o

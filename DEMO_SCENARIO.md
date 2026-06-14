@@ -258,7 +258,39 @@ Timer 输出说明我使用 chrono 测量了推荐函数的运行时间。
 
 ---
 
-### Step 6. 保存并退出
+### Step 6. 展示 Week15 数据库方向: SQL 导出
+
+输入:
+
+```text
+15
+```
+
+预期输出:
+
+```text
+Movie SQL export saved to data/movies_export.sql
+Run with: sqlite3 movies.db < data/movies_export.sql
+```
+
+讲解:
+
+```text
+Week15에서는 CSV의 한계와 SQLite를 배웠습니다.
+이 프로젝트는 CSV를 기본 저장 방식으로 유지하면서,
+현재 영화 데이터를 SQLite에서 실행할 수 있는 SQL 스크립트로 내보냅니다.
+```
+
+中文说明:
+
+```text
+这里展示从 CSV 到数据库的过渡思想。导出的 SQL 包含表结构和 INSERT 数据，
+但不强制链接 sqlite3 库，所以项目仍然可以在普通评测环境中稳定编译。
+```
+
+---
+
+### Step 7. 保存并退出
 
 输入:
 

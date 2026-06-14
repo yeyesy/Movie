@@ -35,3 +35,8 @@ obj/
 # macOS 会生成 .DS_Store，Windows 可能生成 Thumbs.db，都不是项目代码。
 .DS_Store
 Thumbs.db
+
+# ---------- Week15 database/generated export ----------
+# SQLite database files and generated SQL export scripts can be recreated.
+*.db
+data/*.sql

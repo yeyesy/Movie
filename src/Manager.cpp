@@ -5,6 +5,7 @@
 #include <stdexcept>
 #include <vector>
 
+#include "DatabaseExporter.h"
 #include "ProjectConstants.h"
 
 namespace {
@@ -31,6 +32,7 @@ constexpr int MENU_FIND_SIMILAR_USER = 11;
 constexpr int MENU_COMPARE_USERS = 12;
 constexpr int MENU_RECOMMEND_MOVIES = 13;
 constexpr int MENU_RELOAD_DATA = 14;
+constexpr int MENU_EXPORT_MOVIES_SQL = 15;
 }
 
 Manager::Manager()
@@ -88,6 +90,30 @@ bool Manager::saveAllData() const {
     }
 }
 
+bool Manager::readInt(const std::string& prompt, int& value) const {
+    std::cout << prompt;
+    if (std::cin >> value) {
+        return true;
+    }
+
+    std::cin.clear();
+    std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+    std::cout << "Invalid input. Please enter a number." << std::endl;
+    return false;
+}
+
+bool Manager::readDouble(const std::string& prompt, double& value) const {
+    std::cout << prompt;
+    if (std::cin >> value) {
+        return true;
+    }
+
+    std::cin.clear();
+    std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+    std::cout << "Invalid input. Please enter a number." << std::endl;
+    return false;
+}
+
 void Manager::showMenu() const {
     std::cout << "\n=== Movie Recommender ===" << std::endl;
     std::cout << "[ Movie ]" << std::endl;
@@ -107,6 +133,7 @@ void Manager::showMenu() const {
     std::cout << "12. Compare two users similarity" << std::endl;
     std::cout << "13. Recommend movies for user" << std::endl;
     std::cout << "14. Reload CSV files" << std::endl;
+    std::cout << "15. Export movies to SQL script" << std::endl;
     std::cout << "0. Save and exit" << std::endl;
     std::cout << "Select > ";
 }
@@ -183,6 +210,9 @@ bool Manager::handleMenuChoice(int choice) {
         case MENU_RELOAD_DATA:
             loadAllData();
             return true;
+        case MENU_EXPORT_MOVIES_SQL:
+            handleExportMoviesToSql();
+            return true;
         default:
             std::cout << "Invalid menu number." << std::endl;
             return true;
@@ -196,15 +226,17 @@ void Manager::handleAddMovie() {
     std::string title;
     std::string genre;
 
-    std::cout << "Movie ID: ";
-    std::cin >> movieId;
+    if (!readInt("Movie ID: ", movieId)) {
+        return;
+    }
     std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
     std::cout << "Title: ";
     std::getline(std::cin, title);
     std::cout << "Genre: ";
     std::getline(std::cin, genre);
-    std::cout << "Release year: ";
-    std::cin >> releaseYear;
+    if (!readInt("Release year: ", releaseYear)) {
+        return;
+    }
 
     if (movieManager.addMovie(Movie(movieId, title, genre, releaseYear))) {
         std::cout << "Movie added successfully." << std::endl;
@@ -245,8 +277,9 @@ void Manager::handleAddUser() {
     std::string name;
     std::string email;
 
-    std::cout << "User ID: ";
-    std::cin >> userId;
+    if (!readInt("User ID: ", userId)) {
+        return;
+    }
     std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
     std::cout << "Name: ";
     std::getline(std::cin, name);
@@ -266,12 +299,15 @@ void Manager::handleAddRating() {
     int userId = 0;
     double score = 0.0;
 
-    std::cout << "Movie ID: ";
-    std::cin >> movieId;
-    std::cout << "User ID: ";
-    std::cin >> userId;
-    std::cout << "Score (1.0 ~ 5.0): ";
-    std::cin >> score;
+    if (!readInt("Movie ID: ", movieId)) {
+        return;
+    }
+    if (!readInt("User ID: ", userId)) {
+        return;
+    }
+    if (!readDouble("Score (1.0 ~ 5.0): ", score)) {
+        return;
+    }
 
     if (ratingManager.addRating(movieId, userId, score, movieManager, userManager)) {
         std::cout << "Rating added successfully." << std::endl;
@@ -282,15 +318,17 @@ void Manager::handleAddRating() {
 
 void Manager::handleShowRatingsForMovie() const {
     int movieId = 0;
-    std::cout << "Movie ID: ";
-    std::cin >> movieId;
+    if (!readInt("Movie ID: ", movieId)) {
+        return;
+    }
     ratingManager.showRatingsForMovie(movieId, movieManager);
 }
 
 void Manager::handleFindMostSimilarUser() const {
     int targetUserId = 0;
-    std::cout << "Target User ID: ";
-    std::cin >> targetUserId;
+    if (!readInt("Target User ID: ", targetUserId)) {
+        return;
+    }
 
     double bestSimilarity = ProjectConstants::INITIAL_BEST_SIMILARITY;
     int bestUserId = ratingManager.findMostSimilarUser(targetUserId, bestSimilarity);
@@ -308,10 +346,12 @@ void Manager::handleCompareUsers() const {
     int userId1 = 0;
     int userId2 = 0;
 
-    std::cout << "First User ID: ";
-    std::cin >> userId1;
-    std::cout << "Second User ID: ";
-    std::cin >> userId2;
+    if (!readInt("First User ID: ", userId1)) {
+        return;
+    }
+    if (!readInt("Second User ID: ", userId2)) {
+        return;
+    }
 
     SimilarityResult result = ratingManager.compareUsers(userId1, userId2);
     if (result.similarity == ProjectConstants::NO_COMMON_MOVIE_SIMILARITY) {
@@ -328,12 +368,20 @@ void Manager::handleRecommendMovies() const {
     int k = ProjectConstants::DEFAULT_SIMILAR_USER_COUNT;
     int n = ProjectConstants::DEFAULT_RECOMMENDATION_COUNT;
 
-    std::cout << "Target User ID: ";
-    std::cin >> targetUserId;
-    std::cout << "How many similar users to use (K): ";
-    std::cin >> k;
-    std::cout << "How many movies to recommend (N): ";
-    std::cin >> n;
+    if (!readInt("Target User ID: ", targetUserId)) {
+        return;
+    }
+    if (!readInt("How many similar users to use (K): ", k)) {
+        return;
+    }
+    if (!readInt("How many movies to recommend (N): ", n)) {
+        return;
+    }
+
+    if (k <= 0 || n <= 0) {
+        std::cout << "K and N must be positive numbers." << std::endl;
+        return;
+    }
 
     std::vector<Movie> recommendedMovies = recommender.recommend(targetUserId, k, n);
 
@@ -345,5 +393,17 @@ void Manager::handleRecommendMovies() const {
     std::cout << "\n--- Recommended Movies ---" << std::endl;
     for (const auto& movie : recommendedMovies) {
         std::cout << movie << std::endl;
+    }
+}
+
+void Manager::handleExportMoviesToSql() const {
+    const std::string filename = "data/movies_export.sql";
+
+    try {
+        DatabaseExporter::exportMoviesToSql(filename, movieManager);
+        std::cout << "Movie SQL export saved to " << filename << std::endl;
+        std::cout << "Run with: sqlite3 movies.db < " << filename << std::endl;
+    } catch (const std::exception& e) {
+        std::cout << "SQL export failed: " << e.what() << std::endl;
     }
 }

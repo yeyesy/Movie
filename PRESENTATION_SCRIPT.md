@@ -28,7 +28,7 @@ make
 ### 自动 Demo 备用命令
 
 ```bash
-printf '3\n5\nSci-Fi\n12\n101\n102\n13\n101\n3\n5\n0\n' | ./main
+printf '3\n5\nSci-Fi\n12\n101\n102\n13\n101\n3\n5\n15\n0\n' | ./main
 ```
 
 这个命令会自动执行：
@@ -38,6 +38,7 @@ printf '3\n5\nSci-Fi\n12\n101\n102\n13\n101\n3\n5\n0\n' | ./main
 5  按 Sci-Fi 类型筛选电影
 12 比较用户 101 和 102 的相似度
 13 给用户 101 推荐电影
+15 导出 SQLite SQL 脚本
 0  保存并退出
 ```
 
@@ -61,6 +62,11 @@ printf '3\n5\nSci-Fi\n12\n101\n102\n13\n101\n3\n5\n0\n' | ./main
 今天会介绍项目结构、推荐算法，以及 Week14 加入的类型筛选功能，并现场演示。
 ```
 
+### 现场展示提示
+
+- 打开 `README.md`，用课程对应表快速介绍项目整体。
+- 打开 `src/main.cpp`，说明入口只创建 `Manager` 并调用 `run()`。
+
 ---
 
 ## 2. 0:30-1:30 项目概述
@@ -75,7 +81,7 @@ M1에서는 Movie, User 같은 데이터 클래스를 만들었고,
 M2에서는 Manager 시스템과 메뉴를 구성했습니다.
 M3에서는 파일 입출력, 예외 처리, 유사도 계산과 추천 알고리즘을 구현했습니다.
 M4를 준비하면서 코드 리뷰 기준에 맞게 리팩토링하고,
-확장 기능으로 장르 필터를 추가했습니다.
+확장 기능으로 장르 필터와 SQLite SQL export 기능을 추가했습니다.
 ```
 
 ### 中文理解
@@ -84,6 +90,11 @@ M4를 준비하면서 코드 리뷰 기준에 맞게 리팩토링하고,
 项目从 CSV 读取电影、用户、评分数据，然后根据用户相似度推荐电影。
 M1 是数据类，M2 是 Manager 和菜单，M3 是文件读写和推荐算法，M4 做重构和类型筛选扩展。
 ```
+
+### 现场展示提示
+
+- 打开 `src/Manager.cpp`，展示 `loadAllData()` 和 `showMenu()`。
+- 打开 `include/Manager.h`，说明菜单功能被拆成多个 `handle...()` 函数。
 
 ---
 
@@ -115,6 +126,12 @@ Movie/User/Rating 是数据类。
 MovieManager/UserManager/RatingManager 管理数据。
 Recommender 负责推荐，SimilarityCalculator 负责相似度，Manager 控制菜单。
 ```
+
+### 现场展示提示
+
+- 打开 `include/MovieManager.h`、`include/UserManager.h`、`include/RatingManager.h`，说明三个 Manager 的职责。
+- 打开 `src/MovieManager.cpp`，展示 `loadFromFile()` 和 `saveToFile()`。
+- 打开 `src/Recommender.cpp`，说明推荐算法单独放在 `Recommender` 类中。
 
 ---
 
@@ -181,6 +198,11 @@ MovieManager는 vector<Movie>로 영화 데이터를 관리합니다.
 출력할 때는 const auto&를 사용해서 Movie 객체를 불필요하게 복사하지 않습니다.
 ```
 
+#### 现场展示提示
+
+- 打开 `src/MovieManager.cpp`，展示 `showAllMovies()`。
+- 指出电影列表保存在 `vector<Movie>` 中，输出时使用 `const auto&` 避免复制。
+
 ---
 
 ### Demo Step 2. 比较两个用户相似度
@@ -223,6 +245,11 @@ similarity는 19가 됩니다.
 相似度 = 2 * 10 - 1 = 19。
 这符合 Week14 里“用数字说话”的发表建议。
 ```
+
+#### 现场展示提示
+
+- 打开 `src/SimilarityCalculator.cpp`，展示 `calculateDetailed()`。
+- 重点指 `commonCount`、`scoreDiffSum` 和公式 `commonCount * 10.0 - scoreDiffSum`。
 
 ---
 
@@ -269,6 +296,50 @@ Recommender는 먼저 목표 사용자의 평점 기록을 가져오고,
 마지막으로 점수순으로 정렬해서 상위 N개의 영화를 추천합니다.
 ```
 
+#### 现场展示提示
+
+- 打开 `src/Recommender.cpp`，先展示 `findSimilarUsers()`。
+- 再展示 `recommend()`，重点看 `set<int> watchedMovieIds`、`map<int, double> movieScores` 和排序部分。
+- 如果时间不够，只展示 `recommend()`，因为它最能说明核心算法。
+
+### Demo Step 4. Week15 SQL 导出
+
+#### 输入
+
+```text
+15
+```
+
+#### 预期输出
+
+```text
+Movie SQL export saved to data/movies_export.sql
+Run with: sqlite3 movies.db < data/movies_export.sql
+```
+
+#### 韩语发表稿
+
+```text
+마지막으로 Week15 데이터베이스 수업 내용을 반영해서,
+현재 CSV 기반 영화 데이터를 SQLite에서 실행할 수 있는 SQL 스크립트로 내보냅니다.
+
+CSV를 메인 저장 방식으로 유지해서 프로젝트는 안정적으로 실행하고,
+DatabaseExporter 클래스에서 CREATE TABLE과 INSERT INTO 문을 생성합니다.
+```
+
+#### 中文理解
+
+```text
+这里没有强制依赖 sqlite3 라이브러리，所以评测环境也能编译。
+但导出的 SQL 文件体现了 Week15 中 CSV 到数据库表结构的过渡。
+```
+
+#### 现场展示提示
+
+- 打开 `src/DatabaseExporter.cpp`，展示 `exportMoviesToSql()`。
+- 指出它生成 `CREATE TABLE`、`INSERT INTO`，并用 `escapeSqlText()` 处理单引号。
+- 如果老师问菜单入口，回到 `src/Manager.cpp` 的 `handleExportMoviesToSql()`。
+
 ---
 
 ## 6. 6:30-8:30 技术적 도전 / 코드 품질
@@ -303,6 +374,12 @@ Manager에서 catch해서 프로그램이 갑자기 종료되지 않도록 했�
 函数职责单一、magic number 去除、const correctness、const&、异常处理。
 ```
 
+### 现场展示提示
+
+- 打开 `src/Manager.cpp`，展示 `handleMenuChoice()`，说明菜单分发被集中管理。
+- 打开 `include/ProjectConstants.h`，展示推荐默认值和特殊相似度常量。
+- 打开 `src/Manager.cpp` 的 `readInt()`、`readDouble()`，说明输入错误不会让程序崩溃。
+
 ---
 
 ## 7. Week13 性能测量说明
@@ -321,6 +398,12 @@ Recommender::recommend()와 findSimilarUsers()에 Timer를 적용해서
 
 또한 Makefile에 -O2 옵션을 추가해서 컴파일러 최적화를 적용했습니다.
 ```
+
+### 现场展示提示
+
+- 打开 `include/Timer.h`，展示构造函数开始计时、析构函数输出时间。
+- 打开 `src/Recommender.cpp`，指出 `Timer timer("recommend")` 和 `Timer timer("findSimilarUsers")`。
+- 打开 `Makefile`，指出 `CXXFLAGS` 中的 `-O2`。
 
 ---
 
@@ -367,6 +450,12 @@ std::copy_if와 lambda를 사용해서 movies 벡터 중 조건에 맞는 영화
 不破坏原推荐功能，符合“작게 시작해서 점진적으로”的原则。
 ```
 
+### 现场展示提示
+
+- 打开 `src/MovieManager.cpp` 的 `filterByGenre()`。
+- 指出 `std::copy_if`、`std::back_inserter` 和 lambda 条件 `movie.getGenre() == genre`。
+- 回到程序界面输入 `5` 和 `Sci-Fi` 展示运行结果。
+
 ---
 
 ## 9. 9:30-10:00 结尾与 Q&A 引导
@@ -391,6 +480,11 @@ Manager 코드를 리팩토링해서 유지보수성을 높였습니다.
 ```text
 总结项目用到的 C++ 技术，并引导 Q&A。
 ```
+
+### 现场展示提示
+
+- 最后回到 `README.md`，用课程对应表总结：CSV、异常处理、推荐算法、性能测量、扩展功能、SQL 导出。
+- 如果老师追问具体实现，再按问题打开对应文件：相似度看 `SimilarityCalculator.cpp`，推荐看 `Recommender.cpp`，SQL 看 `DatabaseExporter.cpp`。
 
 ---
 

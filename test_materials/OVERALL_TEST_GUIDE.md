@@ -13,9 +13,9 @@
 在项目目录运行：
 
 ```bash
-cd /Users/yeye/Documents/c++class/m2_1
+cd /Users/yeye/c++/m3_7
 make
-./movie_recommender
+./main
 ```
 
 预期结果：
@@ -32,6 +32,7 @@ make
 - 比较两个用户相似度
 - 找最相似用户
 - 推荐电影
+- 导出 SQLite SQL 脚本
 
 推荐测试用户：
 - `101`
@@ -71,7 +72,7 @@ Interstellar
 菜单输入：
 
 ```text
-6
+7
 ```
 
 预期：
@@ -82,7 +83,7 @@ Interstellar
 菜单输入：
 
 ```text
-9
+10
 ```
 
 预期：
@@ -93,7 +94,7 @@ Interstellar
 菜单输入：
 
 ```text
-10
+11
 101
 ```
 
@@ -106,7 +107,7 @@ Interstellar
 菜单输入：
 
 ```text
-11
+12
 101
 102
 ```
@@ -121,7 +122,7 @@ Interstellar
 菜单输入：
 
 ```text
-12
+13
 101
 2
 3
@@ -136,7 +137,7 @@ Interstellar
 菜单输入：
 
 ```text
-5
+6
 201
 TestUser
 test@example.com
@@ -165,7 +166,7 @@ Drama
 菜单输入：
 
 ```text
-7
+8
 20
 201
 4.5
@@ -179,14 +180,26 @@ Drama
 菜单输入：
 
 ```text
-8
+9
 20
 ```
 
 预期：
 - 能看到刚刚新增的评分记录
 
-### 测试 12：退出并保存
+### 测试 12：导出 SQL 脚本
+
+菜单输入：
+
+```text
+15
+```
+
+预期：
+- 输出 `Movie SQL export saved to data/movies_export.sql`
+- 生成的 SQL 包含 `CREATE TABLE` 和 `INSERT INTO`
+
+### 测试 13：退出并保存
 
 菜单输入：
 
@@ -207,13 +220,14 @@ Drama
 可以这样跑：
 
 ```bash
-./movie_recommender < test_materials/auto_menu_input.txt
+./main < test_materials/auto_menu_input.txt
 ```
 
 它会自动执行：
 - 显示电影
 - 比较相似度
 - 做推荐
+- 导出 SQL 脚本
 - 退出保存
 
 ## 5. 替换测试数据
